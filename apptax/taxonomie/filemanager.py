@@ -112,8 +112,12 @@ class LocalFileManagerService:
             )
 
     def create_thumb(
-        self, media, size: Tuple[int, int], force: bool = False, regenerate: bool = False
-    ) -> str:
+        self,
+        media,
+        size: Tuple[int, int],
+        force: bool = False,
+        regenerate: bool = False,
+    ) -> str | None:
         """
         Generate a thumbnail of media existing in the database.
 
@@ -137,35 +141,43 @@ class LocalFileManagerService:
         id_media = media.id_media
         thumb_file_name = f"{size[0]}x{size[1]}.png"
         thumbpath_full = self.dir_thumb_base / str(id_media) / thumb_file_name
+        thumbnail_exists = thumbpath_full.exists()
+        thumbpath_full = str(thumbpath_full)
 
-        if regenerate and thumbpath_full.exists():
-            self.remove_file(thumbpath_full)
-
-        # Test if media exists
-        if thumbpath_full.exists():
-            return thumbpath_full
+        if thumbnail_exists:
+            if regenerate:
+                self.remove_file(thumbpath_full)
+            else:
+                return thumbpath_full
 
         try:
-            img: Image = self._get_image_object(media)
-        except (TaxhubError, UnidentifiedImageError, IOError) as e:
+            image: Image.Image = self._get_image_object(media)
+        except (TaxhubError, UnidentifiedImageError, IOError):
             return None
 
-        # If width only was given in the parameter (height <=> size[1] < 0)
-        if size[1] < 0:
-            size[1] = (size[0] / img.width) * img.height
+        transposed_image = ImageOps.exif_transpose(image)
+        if transposed_image is None:
+            return None
+
+        width, height = size
+        # If width only was given in the parameter
+        if height < 0:
+            height = round((width / transposed_image.width) * transposed_image.height)
+            height = max(1, height)
         # Same with height
-        if size[0] < 0:
-            size[0] = (size[1] / img.height) * img.width
+        if width < 0:
+            width = round((height / transposed_image.height) * transposed_image.width)
+            width = max(1, width)
 
         # Création du thumbnail
-        resizeImg = resize_thumbnail(img, (size[0], size[1], force))
+        thumbnail = resize_thumbnail(transposed_image, (width, height, force))
 
         # Sauvegarde de l'image
         thumb_taxon_dir = self.dir_thumb_base / str(id_media)
         if not thumb_taxon_dir.exists():
             os.makedirs(thumb_taxon_dir)
 
-        resizeImg.save(thumbpath_full)
+        thumbnail.save(thumbpath_full)
         return thumbpath_full
 
 
@@ -232,6 +244,5 @@ def resize_thumbnail(image: Image, size: Tuple[int, int, bool]) -> Image:
     if force:
         return ImageOps.pad(image, (int(width), int(height)))
     else:
-        thumb = image.copy()
-        thumb.thumbnail((width, height))
-        return thumb
+        image.thumbnail((width, height))
+        return image
