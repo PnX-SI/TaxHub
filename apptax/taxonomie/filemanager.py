@@ -139,7 +139,7 @@ class LocalFileManagerService:
         """
 
         id_media = media.id_media
-        thumb_file_name = f"{size[0]}x{size[1]}.png"
+        thumb_file_name = f"{size[0]}x{size[1]}.jpg"
         thumbpath_full = self.dir_thumb_base / str(id_media) / thumb_file_name
         thumbnail_exists = thumbpath_full.exists()
         thumbpath_full = str(thumbpath_full)
