@@ -38,7 +38,7 @@
         - `search_name` : nom recherché. Recherche basée sur la fonction ilike de SQL avec un remplacement des espaces par %
         - `regne` : filtre sur le règne
         - `group2_inpn` : filtre sur le groupe 2 INPN
-        - `have-media` : si vrai (`true` ou `1`), ne retourne que les taxons possédant au moins un média public
+        - `have-media` : si égal à `true`, ne retourne que les taxons possédant au moins un média (public ou non)
         - `limit` : nombre de résultats
         - `offset` : numéro de la page
 

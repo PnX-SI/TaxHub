@@ -186,24 +186,24 @@ class TestAPITaxref:
         if data:
             assert self.schema_allnamebyListe.is_valid(data)
 
-    @pytest.mark.parametrize("have_media", ["true", "1"])
-    def test_get_allnamebyListe_routes_have_media(self, nom_with_media, have_media):
+    def test_get_allnamebyListe_routes_have_media(self, nom_with_media):
         response = self.client.get(
             url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1),
-            query_string={"have-media": have_media, "limit": 10000},
+            query_string={"have-media": "true", "limit": 10000},
         )
         assert response.status_code == 200
         assert self.schema_allnamebyListe.is_valid(response.json)
         cd_refs = {item["cd_ref"] for item in response.json}
         assert db.session.get(Taxref, 60577).cd_ref in cd_refs
         for cd_ref in cd_refs:
-            assert db.session.scalar(
-                select(TMedias.id_media).where(TMedias.cd_ref == cd_ref, TMedias.is_public == True)
-            )
+            assert db.session.scalars(
+                select(TMedias.id_media).where(TMedias.cd_ref == cd_ref)
+            ).first()
 
-    def test_get_allnamebyListe_routes_have_media_false(self, nom_with_media):
+    @pytest.mark.parametrize("have_media", ["false", "1"])
+    def test_get_allnamebyListe_routes_have_media_ignored(self, nom_with_media, have_media):
         url = url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1)
-        response = self.client.get(url, query_string={"have-media": "false"})
+        response = self.client.get(url, query_string={"have-media": have_media})
         assert response.status_code == 200
         assert response.json == self.client.get(url).json
 
@@ -217,7 +217,7 @@ class TestAPITaxref:
             query_string={"have-media": "true", "limit": 10000},
         )
         assert response.status_code == 200
-        assert cd_ref not in {item["cd_ref"] for item in response.json}
+        assert cd_ref in {item["cd_ref"] for item in response.json}
 
     def test_searchfield_routes(self):
         query_string = {"ilike": "pla"}
