@@ -38,9 +38,16 @@
         - `search_name` : nom recherché. Recherche basée sur la fonction ilike de SQL avec un remplacement des espaces par %
         - `regne` : filtre sur le règne
         - `group2_inpn` : filtre sur le groupe 2 INPN
-        - `have-media` : si égal à `true`, ne retourne que les taxons possédant au moins un média (public ou non)
+        - `has_media` : si égal à `true`, ne retourne que les taxons possédant au moins un média (public ou non)
         - `limit` : nombre de résultats
         - `offset` : numéro de la page
+
+- `/taxref/allnamebyattributes/<int(signed=True):id_liste>` ou `/taxref/allnamebyattributes`
+
+    - Autocomplétion restreinte aux taxons possédant les valeurs d'attributs demandées
+    - Paramètres :
+        - `has_attributes` (obligatoire) : couples `id_attribut:valeur` séparés par des virgules (ex : `102:eau`). Seuls les taxons possédant toutes ces valeurs sont retournés. La valeur doit être exacte (sensible à la casse)
+        - les mêmes paramètres facultatifs que la route `allnamebylist`
 
 - `/taxref/bib_habitats` : Retourne la liste des habitats définis dans Taxref
 - `/taxref/groupe3_inpn` : Retourne la liste des groupes 3 définis dans Taxref

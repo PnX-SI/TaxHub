@@ -5,7 +5,7 @@ from flask import url_for
 from schema import Schema, Or
 from sqlalchemy import select
 
-from apptax.taxonomie.models import Taxref, TMedias
+from apptax.taxonomie.models import Taxref, TMedias, CorTaxonAttribut
 from apptax.database import db
 from ref_geo.models import LAreas
 
@@ -186,10 +186,10 @@ class TestAPITaxref:
         if data:
             assert self.schema_allnamebyListe.is_valid(data)
 
-    def test_get_allnamebyListe_routes_have_media(self, nom_with_media):
+    def test_get_allnamebyListe_routes_has_media(self, nom_with_media):
         response = self.client.get(
             url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1),
-            query_string={"have-media": "true", "limit": 10000},
+            query_string={"has_media": "true", "limit": 10000},
         )
         assert response.status_code == 200
         assert self.schema_allnamebyListe.is_valid(response.json)
@@ -200,24 +200,64 @@ class TestAPITaxref:
                 select(TMedias.id_media).where(TMedias.cd_ref == cd_ref)
             ).first()
 
-    @pytest.mark.parametrize("have_media", ["false", "1"])
-    def test_get_allnamebyListe_routes_have_media_ignored(self, nom_with_media, have_media):
+    @pytest.mark.parametrize("has_media", ["false", "1"])
+    def test_get_allnamebyListe_routes_has_media_ignored(self, nom_with_media, has_media):
         url = url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1)
-        response = self.client.get(url, query_string={"have-media": have_media})
+        response = self.client.get(url, query_string={"has_media": has_media})
         assert response.status_code == 200
         assert response.json == self.client.get(url).json
 
-    def test_get_allnamebyListe_routes_have_media_private(self, nom_with_media):
+    def test_get_allnamebyListe_routes_has_media_private(self, nom_with_media):
         cd_ref = db.session.get(Taxref, 60577).cd_ref
         with db.session.begin_nested():
             for media in db.session.scalars(select(TMedias).where(TMedias.cd_ref == cd_ref)):
                 media.is_public = False
         response = self.client.get(
             url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1),
-            query_string={"have-media": "true", "limit": 10000},
+            query_string={"has_media": "true", "limit": 10000},
         )
         assert response.status_code == 200
         assert cd_ref in {item["cd_ref"] for item in response.json}
+
+    @pytest.mark.parametrize("value", ["eau", "Forêt"])
+    def test_get_allnamebyattributes_routes(self, attribut_example, value):
+        cd_ref = db.session.get(Taxref, 60577).cd_ref
+        with db.session.begin_nested():
+            db.session.add(
+                CorTaxonAttribut(
+                    id_attribut=attribut_example.id_attribut,
+                    cd_ref=cd_ref,
+                    valeur_attribut="eau&Forêt",
+                )
+            )
+        response = self.client.get(
+            url_for("taxref.get_all_taxref_name_by_attributes"),
+            query_string={"has_attributes": f"{attribut_example.id_attribut}:{value}"},
+        )
+        assert response.status_code == 200
+        assert response.json
+        assert self.schema_allnamebyListe.is_valid(response.json)
+        assert {item["cd_ref"] for item in response.json} == {cd_ref}
+
+    @pytest.mark.parametrize("values", [["ea"], ["Eau"], ["migrateur", "inconnu"]])
+    def test_get_allnamebyattributes_routes_no_match(self, noms_example, attribut_example, values):
+        has_attributes = ",".join(f"{attribut_example.id_attribut}:{v}" for v in values)
+        response = self.client.get(
+            url_for("taxref.get_all_taxref_name_by_attributes"),
+            query_string={"has_attributes": has_attributes},
+        )
+        assert response.status_code == 200
+        assert response.json == []
+
+    @pytest.mark.parametrize(
+        "query_string",
+        [{}] + [{"has_attributes": v} for v in ("", "102", "102:", ":eau", "a:eau")],
+    )
+    def test_get_allnamebyattributes_routes_bad_request(self, query_string):
+        response = self.client.get(
+            url_for("taxref.get_all_taxref_name_by_attributes"), query_string=query_string
+        )
+        assert response.status_code == 400
 
     def test_searchfield_routes(self):
         query_string = {"ilike": "pla"}
