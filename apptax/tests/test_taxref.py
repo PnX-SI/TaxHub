@@ -5,7 +5,7 @@ from flask import url_for
 from schema import Schema, Or
 from sqlalchemy import select
 
-from apptax.taxonomie.models import Taxref
+from apptax.taxonomie.models import Taxref, TMedias
 from apptax.database import db
 from ref_geo.models import LAreas
 
@@ -185,6 +185,39 @@ class TestAPITaxref:
         data = response.json
         if data:
             assert self.schema_allnamebyListe.is_valid(data)
+
+    @pytest.mark.parametrize("have_media", ["true", "1"])
+    def test_get_allnamebyListe_routes_have_media(self, nom_with_media, have_media):
+        response = self.client.get(
+            url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1),
+            query_string={"have-media": have_media, "limit": 10000},
+        )
+        assert response.status_code == 200
+        assert self.schema_allnamebyListe.is_valid(response.json)
+        cd_refs = {item["cd_ref"] for item in response.json}
+        assert db.session.get(Taxref, 60577).cd_ref in cd_refs
+        for cd_ref in cd_refs:
+            assert db.session.scalar(
+                select(TMedias.id_media).where(TMedias.cd_ref == cd_ref, TMedias.is_public == True)
+            )
+
+    def test_get_allnamebyListe_routes_have_media_false(self, nom_with_media):
+        url = url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1)
+        response = self.client.get(url, query_string={"have-media": "false"})
+        assert response.status_code == 200
+        assert response.json == self.client.get(url).json
+
+    def test_get_allnamebyListe_routes_have_media_private(self, nom_with_media):
+        cd_ref = db.session.get(Taxref, 60577).cd_ref
+        with db.session.begin_nested():
+            for media in db.session.scalars(select(TMedias).where(TMedias.cd_ref == cd_ref)):
+                media.is_public = False
+        response = self.client.get(
+            url_for("taxref.get_all_taxref_name_by_liste", id_liste=-1),
+            query_string={"have-media": "true", "limit": 10000},
+        )
+        assert response.status_code == 200
+        assert cd_ref not in {item["cd_ref"] for item in response.json}
 
     def test_searchfield_routes(self):
         query_string = {"ilike": "pla"}

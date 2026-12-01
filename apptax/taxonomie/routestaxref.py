@@ -15,6 +15,7 @@ from apptax.taxonomie.models import (
     BibListes,
     TMetaTaxref,
     CorTaxonAttribut,
+    TMedias,
 )
 
 from .repositories import BdcStatusRepository, TaxrefTreeRepository
@@ -343,6 +344,8 @@ def get_all_taxref_name_by_liste(id_liste):
             ilike de SQL avec un remplacement des espaces par %
         - regne : filtre sur le règne INPN
         - group2_inpn : filtre sur le groupe 2 de l'INPN
+        - have-media : si vrai (true ou 1), ne retourne que les taxons
+            possédant au moins un média public
         - limit: nombre de résultats
         - offset: numéro de la page
     """
@@ -399,6 +402,17 @@ def get_all_taxref_name_by_liste(id_liste):
     group3_inpn = request.args.get("group3_inpn")
     if group3_inpn:
         q = q.filter(VMTaxrefListForautocomplete.group3_inpn == group3_inpn)
+
+    if request.args.get("have-media", "").lower() in ("true", "1"):
+        # les médias sont rattachés au taxon de référence : les synonymes sont donc inclus
+        q = q.filter(
+            select(TMedias.id_media)
+            .where(
+                TMedias.cd_ref == VMTaxrefListForautocomplete.cd_ref,
+                TMedias.is_public == True,
+            )
+            .exists()
+        )
 
     limit = request.args.get("limit", 20, int)
     page = request.args.get("page", 1, int)
