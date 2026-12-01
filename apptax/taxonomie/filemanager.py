@@ -1,17 +1,20 @@
 import os
 import logging
-from typing import Tuple
-import warnings
-
-
-from shutil import rmtree
-from PIL import Image, ImageOps, UnidentifiedImageError
-from io import BytesIO
-
 import urllib.request
+import warnings
+from io import BytesIO
+from shutil import rmtree
+from typing import Tuple
 from urllib.error import URLError, HTTPError
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from apptax.database import (
+    generate_user_agent,
+    get_media_folder,
+    get_media_thumb_folder,
+)
 from apptax.utils.errors import TaxhubError
-from apptax.database import generate_user_agent, get_media_folder, get_media_thumb_folder
 
 logger = logging.getLogger()
 
@@ -74,7 +77,7 @@ class LocalFileManagerService:
             media path"""
         return os.path.join(self.dir_file_base, filepath)
 
-    def _get_image_object(self, media) -> Image:
+    def _get_image_object(self, media) -> Image.Image:
         """
         Return the Image object for a media
 
@@ -182,7 +185,7 @@ class LocalFileManagerService:
 
 
 # METHOD #2: PIL
-def url_to_image(url: str) -> Image:
+def url_to_image(url: str) -> Image.Image:
     """
     Download and return a remote image in a `PIL.Image` object
 
@@ -222,7 +225,7 @@ def url_to_image(url: str) -> Image:
         raise TaxhubError("Media is not an image")
 
 
-def resize_thumbnail(image: Image, size: Tuple[int, int, bool]) -> Image:
+def resize_thumbnail(image: Image.Image, size: Tuple[int, int, bool]) -> Image.Image:
     """
 
     Resize a generated thumbnail image based on a given size

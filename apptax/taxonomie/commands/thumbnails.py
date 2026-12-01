@@ -82,7 +82,7 @@ def _list_thumbnails(thumb_folder: Path) -> dict[int, set[tuple[int, int]]]:
     return thumbnails
 
 
-def _parse_thumbnail_size(filename: str) -> tuple[int, int]|None:
+def _parse_thumbnail_size(filename: str) -> tuple[int, int] | None:
     """Return (width, height) for this filename."""
     width, separator, height = filename.partition("x")
     if not separator:
