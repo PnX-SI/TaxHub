@@ -8,7 +8,7 @@
 
 ### 🐛 Corrections
 
-- Correction de la récupération des médias de l'INPN suite (#708 par @amandine-sahl)
+- Correction de la récupération des médias de l'INPN (#708 par @amandine-sahl)
 
 ## 2.5.0 (21-10-2026)
 
