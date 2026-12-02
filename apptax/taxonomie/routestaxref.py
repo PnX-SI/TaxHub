@@ -1,7 +1,7 @@
 from warnings import warn
 
 from flask import abort, jsonify, Blueprint, request
-from sqlalchemy import desc, func, and_, select
+from sqlalchemy import desc, func, and_, any_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import NoResultFound
 from utils_flask_sqla.response import json_resp
@@ -15,6 +15,7 @@ from apptax.taxonomie.models import (
     BibListes,
     TMetaTaxref,
     CorTaxonAttribut,
+    TMedias,
 )
 
 from .repositories import BdcStatusRepository, TaxrefTreeRepository
@@ -343,8 +344,58 @@ def get_all_taxref_name_by_liste(id_liste):
             ilike de SQL avec un remplacement des espaces par %
         - regne : filtre sur le règne INPN
         - group2_inpn : filtre sur le groupe 2 de l'INPN
+        - has_media : si égal à true, ne retourne que les taxons
+            possédant au moins un média (public ou non)
         - limit: nombre de résultats
         - offset: numéro de la page
+    """
+    return _paginate_autocomplete(_build_autocomplete_query(id_liste))
+
+
+@adresses.route("/allnamebyattributes/<int(signed=True):id_liste>", methods=["GET"])
+@adresses.route("/allnamebyattributes", methods=["GET"], defaults={"id_liste": -1})
+@json_resp
+def get_all_taxref_name_by_attributes(id_liste):
+    """
+    Route utilisée pour les autocompletes, restreinte aux taxons possédant
+    les valeurs d'attributs demandées
+    params URL:
+        - id_liste : identifiant de la liste (si id_liste est null ou = à -1 on ne prend pas de liste)
+    params GET (obligatoire):
+        - has_attributes : couples id_attribut:valeur séparés par des virgules
+            (ex : 102:eau). Seuls les taxons possédant toutes ces valeurs sont retournés.
+            La valeur doit être exacte (sensible à la casse)
+    params GET (facultatifs):
+        - les mêmes que ceux de la route allnamebylist
+    """
+    attributes = []
+    for item in request.args.get("has_attributes", "").split(","):
+        id_attribut, _, value = item.partition(":")
+        if not id_attribut.isdecimal() or not value:
+            abort(
+                400, "has_attributes doit être de la forme id_attribut:valeur[,id_attribut:valeur]"
+            )
+        attributes.append((int(id_attribut), value))
+
+    q = _build_autocomplete_query(id_liste)
+    for id_attribut, value in attributes:
+        # les attributs sont rattachés au taxon de référence : les synonymes sont donc inclus
+        q = q.filter(
+            select(CorTaxonAttribut.id_attribut)
+            .where(
+                CorTaxonAttribut.cd_ref == VMTaxrefListForautocomplete.cd_ref,
+                CorTaxonAttribut.id_attribut == id_attribut,
+                # les valeurs d'un attribut à choix multiples sont séparées par "&"
+                value == any_(func.string_to_array(CorTaxonAttribut.valeur_attribut, "&")),
+            )
+            .exists()
+        )
+    return _paginate_autocomplete(q)
+
+
+def _build_autocomplete_query(id_liste):
+    """
+    Construit la requête d'autocomplétion à partir des filtres passés en paramètres
     """
     if id_liste == -1:
         id_liste = None
@@ -400,6 +451,18 @@ def get_all_taxref_name_by_liste(id_liste):
     if group3_inpn:
         q = q.filter(VMTaxrefListForautocomplete.group3_inpn == group3_inpn)
 
+    if request.args.get("has_media") == "true":
+        # les médias sont rattachés au taxon de référence : les synonymes sont donc inclus
+        q = q.filter(
+            select(TMedias.id_media)
+            .where(TMedias.cd_ref == VMTaxrefListForautocomplete.cd_ref)
+            .exists()
+        )
+
+    return q
+
+
+def _paginate_autocomplete(q):
     limit = request.args.get("limit", 20, int)
     page = request.args.get("page", 1, int)
     if "offset" in request.args:
