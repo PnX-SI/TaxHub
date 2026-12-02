@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2.5.1 (02-12-2026)
+
+### 🚀 Nouveautés
+
+- Ajout du paramètre de filtre `has_media` à la route `allnamebylist`. Permet de filtrer les noms ayant des médias associés (#711 par @ThibautMn)
+
+### 🐛 Corrections
+
+- Correction de la récupération des médias de l'INPN (#708 par @amandine-sahl)
+
 ## 2.5.0 (21-10-2026)
 
 ### 🚀 Nouveautés
@@ -11,7 +21,6 @@
 ### 🐛 Corrections
 
 - Correction de la récupération des médias Wikidata - HTTP Error 429 (#691, #703 par @amandine-sahl)
-
 
 ## 2.3.1 (12-03-2026)
 
@@ -87,7 +96,6 @@ Par @amandine-sahl, @jacquesfize, @lpofredc, @pierre56, @ThibautMn et @camillemo
 ### 🚀 Nouveautés
 
 - [Taxref] Ajout de l'installation et de la migration de [Taxref v18](https://inpn.mnhn.fr/telechargement/referentielEspece/taxref/18.0/menu) (#597 par @amandine-sahl)
-
   - Ajout de la table `taxref_liens`
   - Modification de la table `taxref` : ajout des colonnes `cd_ba` et `nomenclatural_comment`
   - Ajout d'une contrainte d'intégrité entre `taxref` et `cor_taxon_attribut`
@@ -667,7 +675,6 @@ flask taxref import-v14 --skip-bdc-statuts
 Si vous mettez à jour TaxHub :
 
 - Vous devez modifier le fichier de configuration `apptax/config.py` :
-
   - Supprimer les lignes suivantes :
 
   ```py
