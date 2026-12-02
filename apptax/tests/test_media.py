@@ -207,7 +207,7 @@ class TestAPIMedia:
         id_media = medias["media_local_img"].id_media
 
         dir_thumb_base = Path(current_app.config["MEDIA_FOLDER"], "taxhub", "thumb").absolute()
-        thumb_file_name = f"100x100.png"
+        thumb_file_name = f"100x100.jpg"
         thumbpath_full = dir_thumb_base / str(id_media) / thumb_file_name
 
         # Génération du thumbnail une première fois

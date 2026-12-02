@@ -15,7 +15,7 @@ class TestConfigS3Media:
     def test_get_media_subfolder(self, monkeypatch, users):
         set_logged_user_cookie(self.client, users["admin"])
 
-        thumb_file_name = f"100x100.png"
+        thumb_file_name = f"100x100.jpg"
 
         # --- Détermination des répertoires attendus selon la configuration ---
         # Lorsque MEDIA_FOLDER vaut "media", on utilise l'arborescence standard.
@@ -70,6 +70,6 @@ class TestConfigS3Media:
         )
         assert response.status_code == 200
         # Chemin attendu du thumbnail généré (dans dossier/id_media)
-        thumb_file = Path(dir_thumb_fct, str(media.id_media), "100x-1.png").absolute()
+        thumb_file = Path(dir_thumb_fct, str(media.id_media), "100x-1.jpg").absolute()
         # Vérifie que la miniature existe bien
         assert thumb_file.is_file() == True
