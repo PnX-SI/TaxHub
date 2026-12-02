@@ -185,7 +185,7 @@ class TestAPIMedia:
             ("media_remote_timeout", dict(h=100), 404),
             ("media_remote_image", dict(h=100), 200),
             ("media_remote_pdf", dict(h=100), 404),
-            ("media_inpn", dict(h=100), 200),
+            # ("media_inpn", dict(h=100), 200), du fait d'une limitation INPN on retire le test
         ],
     )
     def test_get_thumbnails(self, medias, key, get_params, expected_status_code, monkeypatch):
